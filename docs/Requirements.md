@@ -42,7 +42,7 @@ This is the final implementation-to-test map for the master brief and assignment
 | >=95% high-volume noise reduction | 15,000 eligible events -> 2 alerts, no suppressed signals | **99.9867%** both reduction measures |
 | Makefile developer workflows | setup/build/test/coverage/lint/check/run/demo/benchmark/docker targets | local Make commands with JDK 21 and applicable Docker config |
 | Secure multi-stage container | Java 21 build/test; non-root Alpine runtime | image build, stdin and mounted file/config runs |
-| CI checks and artifacts | `.github/workflows/ci.yml` | remote execution tracked in `CI-Verification.md` |
+| CI checks and artifacts | `.github/workflows/ci.yml` | actual GitHub Actions passed; run/artifact evidence in `CI-Verification.md` |
 | Professional docs and reproducible demo | README, Design, Analysis, fixtures | documented commands tested |
 | Local analysis without API/network | packaged JAR, deterministic detectors | file/stdin runs; no external service/API keys |
 
@@ -58,7 +58,7 @@ This is the final implementation-to-test map for the master brief and assignment
 ## Explicit limitations / unmet outcomes
 
 1. **The full supplied file does not achieve 90/95% pure deduplication.** Its measured deduplication-only reduction is 73.46%; many eligible errors are sparse/high-cardinality, and many records lack service identity. Minimum-count suppression is separately disclosed, not counted as successful grouping.
-2. **Remote publication was explicitly authorized.** The private repository is `codzenn/faultsignal-log-analyzer`; final workflow evidence is recorded in `CI-Verification.md`.
+2. **Remote publication and CI are complete.** The authorized private repository is `codzenn/faultsignal-log-analyzer`; the actual GitHub Actions run passed all checks, including Docker. Evidence is recorded in `CI-Verification.md`.
 3. **Direct Documents-folder Docker mounts are permission-blocked on this machine.** Identical staged inputs under `/tmp` validate mounted-file/config behavior; `make docker-run` uses stdin. Docker builds required an isolated temporary public-image CLI configuration because macOS credential-helper access was denied.
 4. **System JDK installation was sandbox-blocked, but persistent user-local setup is complete.** `make setup` detects or checksum-verifies and installs Java 21 under user-local storage; the Makefile/launcher discover it automatically. Initial setup and Maven dependency downloads require network; analysis does not.
 5. **No live dashboard/immediate notification output.** Stdin is incremental, but the complete console/JSON report finalizes at EOF. Completed groups use bounded-heap disk spooling.
