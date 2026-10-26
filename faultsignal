@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+root="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+home="$(sh "$root/scripts/java-home.sh")"
+if [ ! -f "$root/target/faultsignal.jar" ]; then
+    echo "Build FaultSignal first with 'make build'." >&2
+    exit 1
+fi
+options="${JAVA_OPTS:--Xms4m -Xmx32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=16m -Xss256k}"
+exec "$home/bin/java" $options -jar "$root/target/faultsignal.jar" "$@"

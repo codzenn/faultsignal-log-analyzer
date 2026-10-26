@@ -1,0 +1,39 @@
+FAULTSIGNAL | From noisy logs to evidence-backed incidents.
+Analysis period: 2024-01-10T10:00:00Z to 2024-01-10T10:01:19Z
+Records: 9 | parsed 9 | ignored 0 | routine 3
+Parse issues: malformed 0 | unsupported 0 | empty 0 | oversized 0 | late 0
+Errors: 6 | warnings 1 | incidents 1 | eligible signals 6
+Alert reduction: 83.33% | deduplication only: 83.33% | below minimum: 0
+Processing: 71.67 ms | 126 records/s | sampled JVM heap 5.00 MB (not process RSS)
+Formats: {json=1, text=8}
+
+SERVICE                         RECORDS     ERRORS   WARNINGS    SIGNALS
+api-gateway                           2          2          0          2
+database                              3          0          1          0
+order-service                         2          2          0          2
+payment-service                       1          1          0          1
+web-app                               1          1          0          1
+
+[CRITICAL] database pool exhaustion: payment-service, api-gateway, web-app, order-service
+  2024-01-10T10:01:15Z to 2024-01-10T10:01:19Z (4.0s)
+  6 signal events grouped; 3 distinct detector patterns.
+  Impact: 6 ERROR/FATAL logs, 6 eligible events; services payment-service, api-gateway, web-app, order-service
+  Cause: database pool exhaustion in database; leading evidence score 0.95
+  Evidence: Explicit database_pool_exhaustion in [payment-service] at 2024-01-10T10:01:15Z; 1 observations through 2024-01-10T10:01:15Z
+  Evidence: Configured dependency/direct resource identity supports database
+  Evidence: Later linked dependents [api-gateway, web-app, order-service]; reporting origins [payment-service]
+  Evidence: Structured active connections reached positive maximum at 2024-01-10T10:01:15Z
+  Candidate: database_pool_exhaustion     score 0.95 | database | first 2024-01-10T10:01:15Z
+  Rule: database_pool_exhaustion at 2024-01-10T10:01:15Z; target database
+  Rule: connection_timeout at 2024-01-10T10:01:18Z; target payment-service
+  Rule: downstream_payment_failure at 2024-01-10T10:01:16Z; target payment-service
+  Rule: downstream_payment_failure at 2024-01-10T10:01:19Z; target payment-service
+  Action: Inspect active/max pool connections and waiting requests.
+  Action: Investigate connection leaks before changing pool limits.
+  Action: Verify target availability and network connectivity; review timeout and retry budgets.
+  Action: Inspect payment-service and its upstream dependencies.
+  Action: Review connection-handling changes and downstream retry amplification.
+  Sample: 2024-01-10T10:01:15Z ERROR [payment-service] Connection pool exhausted
+  Sample: 2024-01-10T10:01:16Z ERROR [api-gateway] Connection timeout to payment-service
+  Sample: 2024-01-10T10:01:16Z ERROR [web-app] Payment request failed
+

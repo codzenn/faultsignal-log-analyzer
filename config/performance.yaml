@@ -1,0 +1,10 @@
+# A sparse five-minute sampling cadence needs the historical observation retained.
+windows:
+  baselineSeconds: 600
+  detectionSeconds: 30
+thresholds:
+  performanceMs: 1000
+  latencyMultiplier: 2
+  minimumDegradationMs: 400
+services:
+  - {name: api, performanceMs: 1000}

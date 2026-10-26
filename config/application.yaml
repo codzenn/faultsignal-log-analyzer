@@ -1,0 +1,124 @@
+# Rates are ratios: 0.001 = 0.1%. Property names are camelCase.
+windows:
+  baselineSeconds: 300
+  detectionSeconds: 30
+  groupingSeconds: 60
+  allowedLatenessSeconds: 2
+thresholds:
+  errorRateMultiplier: 3
+  absoluteErrorRate: 0.05
+  absoluteErrorCount: 20
+  minOccurrences: 3
+  performanceMs: 1000
+  latencyMultiplier: 2
+  minimumDegradationMs: 400
+  minimumConfidence: 0.65
+  minimumCauseMargin: 0.10
+retention:
+  maxSamples: 3
+  maxServices: 128
+  maxActiveIncidents: 512
+  maxBucketsPerService: 600
+  maxLatencySamplesPerBucket: 16
+  maxPatternsPerIncident: 32
+  maxRootCandidates: 16
+  maxFingerprintsPerIncident: 64
+parsing:
+  defaultTimezone: UTC
+  maxLineLength: 65536
+  maxDiagnostics: 10
+  strictErrorLimit: -1
+services:
+  - {name: database}
+  - {name: payment-provider-api}
+  - {name: message-queue}
+  - {name: payment-service, critical: true, expectedErrorRate: 0.0005, dependencies: [database, payment-provider-api]}
+  - {name: auth-service, critical: true, dependencies: [database]}
+  - {name: inventory-service, dependencies: [database]}
+  - {name: api-gateway, critical: true, dependencies: [auth-service, payment-service, inventory-service]}
+  - {name: order-service, critical: true, dependencies: [payment-service]}
+  - {name: web-app, dependencies: [payment-service, api-gateway]}
+  - {name: background-worker, expectedErrorRate: 0.01, dependencies: [database, message-queue]}
+  - {name: production-api, dependencies: [database]}
+  - {name: api}
+patterns:
+  - name: database_pool_exhaustion
+    regex: '(?:connection pool exhausted|too many connections)'
+    severity: CRITICAL
+    target: database
+    rootCause: true
+    rootCauseWeight: 0.75
+    minOccurrences: 1
+    groupBy: [service, target]
+    actions: ["Inspect active/max pool connections and waiting requests.", "Investigate connection leaks before changing pool limits."]
+  - name: database_connection_failure
+    regex: 'database connection failed|failed to connect to database'
+    target: database
+    severity: HIGH
+    rootCause: true
+    rootCauseWeight: 0.45
+    targetExplicit: true
+    dependencyFailure: true
+    groupBy: [service, target]
+    actions: ["Verify database availability, credentials, network access, and connection limits."]
+  - name: connection_timeout
+    regex: '(?:Connection timeout to|Failed to connect to)\s+([\w.-]+)'
+    targetGroup: 1
+    severity: HIGH
+    dependencyFailure: true
+    groupBy: [service, target]
+    actions: ["Verify target availability and network connectivity; review timeout and retry budgets."]
+  - name: payment_provider_failure
+    regex: 'payment provider unavailable'
+    target: payment-provider-api
+    rootCause: true
+    rootCauseWeight: 0.75
+    dependencyFailure: true
+    severity: HIGH
+    minOccurrences: 1
+    groupBy: [service, target]
+    actions: ["Verify payment-provider availability and response errors; review circuit-breaker and retry budgets."]
+  - name: downstream_payment_failure
+    regex: 'payment request failed|payment (?:service )?unavailable|payment-service unavailable'
+    target: payment-service
+    severity: HIGH
+    dependencyFailure: true
+    groupBy: [service, target]
+    actions: ["Inspect payment-service and its upstream dependencies."]
+  - name: upstream_failure
+    regex: 'upstream service not responding|upstream service unavailable|connection attempt timed out|downstream service error'
+    severity: HIGH
+    dependencyFailure: true
+    groupBy: [service, message]
+    actions: ["Inspect configured upstream services and recent dependency failures."]
+  - name: slow_database_query
+    regex: '(?:Query took|Query timeout after|Slow query detected)'
+    thresholdMs: 1000
+    severity: MEDIUM
+    minOccurrences: 1
+    groupBy: [service]
+    actions: ["Inspect query plans, lock contention, and database load."]
+  - name: memory_exhaustion
+    regex: 'OutOfMemoryError|memory exhausted|heap space'
+    severity: CRITICAL
+    rootCause: true
+    rootCauseWeight: 0.75
+    minOccurrences: 1
+    groupBy: [service]
+    actions: ["Capture a heap dump; inspect allocation growth, leaks, and container memory limits."]
+  - name: repeated_exception
+    regex: 'exception|deadlock detected'
+    severity: HIGH
+    groupBy: [service, message]
+    actions: ["Inspect exception samples, stack traces, and recent deployments."]
+ignorePatterns:
+  - '^DEBUG \[(?:dev-server|localhost)\]'
+  - '^DEBUG .*development'
+  - '^(?:INFO|DEBUG) .*Health check (?:endpoint|passed)'
+  - '^(?:INFO|DEBUG) .*Metrics (?:collection|collected)'
+alertRules:
+  - name: Database Connection Crisis
+    pattern: database_pool_exhaustion
+    minAffectedServices: 3
+    severity: CRITICAL
+    actions: ["Review connection-handling changes and downstream retry amplification."]

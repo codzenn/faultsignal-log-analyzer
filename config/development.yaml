@@ -1,0 +1,15 @@
+ignorePatterns:
+  - '^DEBUG \[(?:dev-server|localhost)\]'
+  - '^DEBUG .*development'
+services:
+  - {name: database}
+  - {name: production-api, dependencies: [database]}
+patterns:
+  - name: database_connection_failure
+    regex: 'database connection failed'
+    target: database
+    rootCause: true
+    severity: HIGH
+    minOccurrences: 3
+    groupBy: [service, target]
+    actions: ["Verify database availability and connection configuration."]

@@ -1,0 +1,3 @@
+2024-01-10 10:15:23.456 ERROR [api-gateway] RequestID:abc123 Connection timeout to payment-service after 30000ms
+{"timestamp":"2024-01-10T10:15:24Z","level":"ERROR","service":"payment-service","message":"Database connection pool exhausted","details":{"active_connections":100,"max_connections":100}}
+[2024-01-10 10:15:25] production.ERROR: Unhandled exception in OrderController {"service":"order-service","exception":"PaymentGatewayException","message":"Payment provider unavailable"}

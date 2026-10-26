@@ -1,0 +1,22 @@
+services:
+  - {name: database}
+  - {name: payment-service, critical: true, dependencies: [database]}
+  - {name: api-gateway, critical: true, dependencies: [payment-service]}
+  - {name: web-app, dependencies: [payment-service]}
+  - {name: order-service, dependencies: [payment-service]}
+patterns:
+  - name: database_pool_exhaustion
+    regex: 'connection pool exhausted'
+    target: database
+    rootCause: true
+    severity: CRITICAL
+    minOccurrences: 1
+    groupBy: [service, target]
+    actions: ["Inspect pool utilization and investigate connection leaks."]
+  - name: payment_dependency_failure
+    regex: 'connection timeout to payment-service|payment request failed|payment unavailable'
+    target: payment-service
+    dependencyFailure: true
+    severity: HIGH
+    groupBy: [service, target]
+    actions: ["Inspect payment-service and its database dependency."]
