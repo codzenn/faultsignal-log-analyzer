@@ -206,19 +206,19 @@ Raw evidence is in [Benchmark-Results.txt](Benchmark-Results.txt). MB is decimal
 
 | Input | Records | Analysis median | Throughput | Max sampled heap | Max process RSS | Alerts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Supplied | 99,998 | 1.661s | 60,198/s | 11.53 MB | 97.67 MB | 434 |
-| Generated | 100,000 | 1.153s | 86,728/s | 7.06 MB | 92.32 MB | 2 |
+| Supplied | 99,998 | 1.736s | 57,610/s | 11.61 MB | 98.55 MB | 434 |
+| Generated | 100,000 | 1.196s | 83,608/s | 7.35 MB | 92.90 MB | 2 |
 
 MXBean heap is not OS process RSS. External OS time covers the full CLI, while internal processing time excludes startup/configuration and final rendering. These are local measurements, not portable guarantees or flaky CI timing assertions.
 
 ## Acceptance and Limits
 
-- **93 passing test invocations; 95.89% line coverage** (1003 covered / 1046 executable lines).
+- **130 passing test invocations; 96.20% line coverage** (1393 covered / 1448 executable lines).
 - Four assignment scenarios are tested separately. Generated high volume has 100,000 records, 2 independent incidents and 99.9867% reduction.
 - Missing service/target identity limits correlation. Numeric/ID-shaped targets and durations are not inferred.
 - First-N bounded latency sampling can overstate trends for heterogeneous `unknown` workloads. Latency alerts are observations, not proof of an upstream mechanism.
 - Explicit pool/provider target mappings remain customer configuration assumptions; unverified mappings are now inconclusive.
 - Confidence is an uncalibrated leading-candidate score. An inconclusive result can retain a high score when equally strong alternatives or contradictory context exist.
 - The complete supplied file is not guaranteed 90/95% deduplication-only reduction; sparse independent failures remain independently actionable. The generated high-volume 95% requirement is evaluated separately.
-- Multiline reconstruction, API input and live notification delivery are optional extensions, not silently implemented. Stdin is incremental; final reports are emitted at EOF.
+- Optional extensions are implemented and tested: bounded multiline stack/JSON assembly, HTTP download/local POST ingestion, validated Boolean alert conditions and live JSONL incident lifecycles. Batch reports finalize at EOF; live notifications do not require EOF. See [Extensions.md](Extensions.md).
 - No failed-request estimate, absent pool measurement, benchmark number or assignment illustration is presented as an observed supplied-file fact.

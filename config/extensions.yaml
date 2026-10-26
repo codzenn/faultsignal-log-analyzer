@@ -1,0 +1,18 @@
+parsing:
+  multiline: true
+  maxContinuationLines: 64
+patterns:
+  - name: memory_exhaustion
+    regex: 'OutOfMemoryError|out of memory'
+    severity: HIGH
+    rootCause: true
+    rootCauseWeight: 0.75
+    minOccurrences: 1
+    actions:
+      - Inspect heap usage, allocation spikes, and memory leaks.
+alertRules:
+  - name: repeated-validation-failures
+    condition: "has_pattern('repeated_error') AND error_count >= 3 AND NOT root_known"
+    severity: CRITICAL
+    actions:
+      - Review validation errors and recent API deployments.

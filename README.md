@@ -38,6 +38,9 @@ The exports above are only necessary for direct `java`/`./mvnw` commands. `make 
 - Bounded fingerprint aliases, compatible group unions, and competing-cause scoring with explicit ambiguity/chronology checks.
 - Timestamped root-cause evidence, qualified heuristic confidence and rule-specific actions.
 - Severity-ordered console/JSON reports, bounded state and temporary disk alert spools.
+- Flushed live JSONL incident lifecycles with bounded input backpressure and idle closure.
+- Opt-in bounded multiline stacks/pretty JSON, streamed HTTP input and a loopback POST API.
+- Validated Boolean alert conditions over incident measurements, patterns and qualified causes.
 - Deterministic fixtures/generator, tested Docker image, Makefile and CI.
 
 ## CLI
@@ -65,7 +68,17 @@ cat examples/cascade-failure.log | ./faultsignal analyze --format json
 ./faultsignal analyze --help
 ```
 
-Reports finalize at EOF. `tail -f` can feed the analyzer incrementally, but there is **no live dashboard or notification sink**; an unending stream will not emit a final report. Completed alerts spool to disk in the meantime.
+Batch reports finalize at EOF and completed alerts spool to disk in the meantime. `--live` instead flushes OPEN/UPDATED/MERGED/CLOSED incident messages as JSONL without completed-alert spools, so an unending stream delivers notifications without waiting for EOF.
+
+```sh
+tail -f application.log | ./faultsignal analyze --live --idle-flush-seconds 60
+./faultsignal analyze --file examples/multiline.log --config config/extensions.yaml
+./faultsignal analyze --url http://127.0.0.1:9000/logs --format json
+./faultsignal serve --port 8080
+curl -fsS --data-binary @examples/cascade-failure.log http://127.0.0.1:8080/analyze
+```
+
+See [Extensions.md](docs/Extensions.md) for continuation rules, Boolean grammar, lifecycle semantics, HTTP limits and reproducible examples.
 
 Exit codes: `0` successful analysis, `2` invalid CLI/configuration, `1` IO failure or strict parsing rejection. Output may not overwrite the input/config, including existing filesystem aliases.
 
@@ -85,7 +98,7 @@ Exit codes: `0` successful analysis, `2` invalid CLI/configuration, `1` IO failu
 [2024-01-10 10:15:26] production.ERROR: Unhandled exception {"service":"order-service"}
 ```
 
-Timezone-free timestamps use configurable UTC by default. JSON aliases include `time/@timestamp/ts`, `severity/log_level`, `service_name/app/logger`, `msg`, and `requestId/trace_id/correlation_id`. Unknown severity, bad dates, malformed JSON and missing mandatory fields are counted, not silently discarded. Application records without an inline service field become `unknown`; multiline continuations are not reconstructed and each line is classified independently.
+Timezone-free timestamps use configurable UTC by default. JSON aliases include `time/@timestamp/ts`, `severity/log_level`, `service_name/app/logger`, `msg`, and `requestId/trace_id/correlation_id`. Unknown severity, bad dates, malformed JSON and missing mandatory fields are counted, not silently discarded. Application records without service metadata become `unknown`. Physical-line analysis remains the default; `--multiline` or `parsing.multiline: true` enables bounded stack/JSON assembly with physical and logical counts reported separately.
 
 ## Design
 
@@ -95,7 +108,7 @@ Detection is independent from correlation, so several detector matches count as 
 
 Historical error windows do not include current-window records. Error rates use **error log count / all accepted nonignored, nonlate service log count**, not failed requests. Latency statistics use bounded samples rather than exact population quantiles. Root confidence is an uncalibrated evidence-strength score, not a probability.
 
-Completed alerts spool to disk to keep heap use bounded independently of input length. This trades disk growth and EOF-only output for low process memory. Small-heap/C1-only JVM settings trade long-running JIT throughput for low cold-process overhead.
+Batch completed alerts spool to disk to keep heap use bounded independently of input length. This trades disk growth and EOF-only batch output for low process memory. Live mode uses a bounded 16-line queue and lifecycle output instead of disk spools. Small-heap/C1-only JVM settings trade long-running JIT throughput for low cold-process overhead.
 
 See [Design.md](docs/Design.md) for window boundaries, root scoring, parser/error policy, cardinality limits, correlation trade-offs and a distinct production scaling path.
 
@@ -112,10 +125,11 @@ YAML properties are **camelCase** and invalid/unknown properties fail startup. E
 | `retention` | `maxBucketsPerService` 600, `maxLatencySamplesPerBucket` 16, `maxPatternsPerIncident` 32 |
 | `retention` | `maxRootCandidates` 16, `maxFingerprintsPerIncident` 64 |
 | `parsing` | `defaultTimezone` UTC, `maxLineLength` 65536 characters, `maxDiagnostics` 10, `strictErrorLimit` -1 (disabled) |
+| `parsing` | `multiline` false, `maxContinuationLines` 64; length limit applies to the complete logical record |
 | `services` | Unique `name`, `critical`, ratio `expectedErrorRate`, optional `performanceMs`, declared `dependencies` |
 | `patterns` | Unique `name`, `regex`, `severity`, optional `target/targetGroup`, `targetExplicit`, `rootCauseWeight`, `thresholdMs`, `minOccurrences`, `dependencyFailure/rootCause`, `groupBy`, `actions` |
 | `ignorePatterns` | Regexes evaluated against `LEVEL [service] message`; defaults exclude explicit DEBUG dev services and routine INFO health/metrics |
-| `alertRules` | Pattern match plus `minAffectedServices`, escalation `severity`, additional `actions` |
+| `alertRules` | Optional pattern match plus `minAffectedServices`, Boolean `condition`, escalation `severity`, additional `actions` |
 
 All rates are **ratios**, so `0.001` means `0.1%`. Dependency nodes must be declared, including external resources; cycles/self/duplicate dependencies fail validation. Regexes compile during startup validation/detector construction and are reused during analysis. Custom regexes are trusted configuration; arbitrary expensive regexes are not sandboxed.
 
@@ -154,8 +168,8 @@ Environment: Apple M5, 24 GiB RAM, macOS 27.0.1 arm64, Corretto OpenJDK 21.0.13.
 
 | Input | Records | Analysis median | Throughput | Max sampled heap | Max process RSS | Alerts |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Original supplied file | 99,998 | 1.661s | 60,198/s | 11.53 MB | 97.67 MB | 434 |
-| Deterministic generated fixture | 100,000 | 1.153s | 86,728/s | 7.06 MB | 92.32 MB | 2 |
+| Original supplied file | 99,998 | 1.736s | 57,610/s | 11.61 MB | 98.55 MB | 434 |
+| Deterministic generated fixture | 100,000 | 1.196s | 83,608/s | 7.35 MB | 92.90 MB | 2 |
 
 Exact final time/throughput/heap/RSS figures are generated from the saved benchmark in [Analysis-Report.md](docs/Analysis-Report.md). The generated fixture achieved **99.9867%** deduplication-only reduction and contains independent database-cascade and slow-query incidents.
 
@@ -181,6 +195,7 @@ Docker uses a Java 21 Maven build stage that executes tests and coverage, then a
 ```sh
 make docker-build
 make docker-run
+make docker-run-file FILE=samples/large_test_logs.txt CONFIG=config/application.yaml
 
 # Mounted file and custom configuration
 docker run --rm -v "$PWD/samples:/data:ro" -v "$PWD/config:/config:ro" \
@@ -201,7 +216,7 @@ docker run --rm -v /tmp/faultsignal-input:/data:ro faultsignal:latest \
   analyze --file /data/large_test_logs.txt --config /data/application.yaml --format json
 ```
 
-Direct workspace volume mounts require granting Docker Desktop access to that folder. `make docker-run` uses stdin and avoids that mount. For isolated Docker CLI settings, the Makefile also accepts `DOCKER="docker --config /path/to/config"`.
+Direct workspace volume mounts require granting Docker Desktop access to that folder. `make docker-run` uses stdin; `make docker-run-file` automatically stages read-only input and custom configuration in a temporary directory and cleans up afterward. Neither requires granting access to Documents. For isolated Docker CLI settings, the Makefile also accepts `DOCKER="docker --config /path/to/config"`.
 
 The approved private repository is [codzenn/faultsignal-log-analyzer](https://github.com/codzenn/faultsignal-log-analyzer). GitHub Actions provisions Java 21, enforces tests/coverage/lint, analyzes the actual supplied dataset, uploads reports/JAR/coverage and validates Docker stdin. Remote execution evidence is tracked in [CI-Verification.md](docs/CI-Verification.md).
 
@@ -211,7 +226,7 @@ Tests cover mixed formats, nested fields, malformed data, timestamps/DST, decima
 
 The full supplied file is preserved unchanged in `samples/large_test_logs.txt`. The two pasted dataset attachments are identical smaller 9,998-line samples; the original PDF and full file were found in Downloads. [Requirements.md](docs/Requirements.md) maps acceptance criteria to implementation/tests.
 
-Known limits: no multiline reconstruction, API input, calibrated probabilities, distributed state, live notifications or arbitrary Boolean alert DSL. Bounded first-N latency samples may overstate trends on heterogeneous `unknown` service logs. Missing service/target identity and synthetic measurements limit correlation. Configured state caps can cause counted evictions/splits; raising caps needs a larger heap and new measurements. Disk spooling grows with emitted alerts on unbounded streams. Redaction is best-effort, not a complete privacy guarantee.
+Known limits: no calibrated probabilities, distributed state, Internet-facing authenticated API or arbitrary scripting. Boolean conditions support the documented grammar; multiline assembly follows explicit bounded continuation rules. Bounded first-N latency samples may overstate trends on heterogeneous `unknown` service logs. Missing service/target identity and synthetic measurements limit correlation. Configured state caps can cause counted evictions/splits; raising caps needs a larger heap and new measurements. Batch disk spooling grows with emitted alerts on unbounded streams; live mode avoids that spool growth. Redaction is best-effort, not a complete privacy guarantee.
 
 Dependencies are pinned in `pom.xml`. For direct Maven commands, use `JAVA_HOME="$(sh scripts/java-home.sh)" ./mvnw dependency:tree` or `JAVA_HOME="$(sh scripts/java-home.sh)" ./mvnw -o verify`. The packaged CLI is offline-capable after setup.
 

@@ -5,6 +5,7 @@ import { once } from "node:events";
 
 const reportPath = process.argv[2] ?? "docs/provided-analysis.json";
 const benchmarkPath = process.argv[3] ?? "docs/Benchmark-Results.txt";
+const outputPath = process.argv[4] ?? "docs/Analysis-Report.md";
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 if (report.statistics.total_records !== 99998) throw new Error("This exporter describes the supplied 99,998-record dataset");
 const raw = fs.readFileSync(benchmarkPath, "utf8");
@@ -153,8 +154,8 @@ MXBean heap is not OS process RSS. External OS time covers the full CLI, while i
 - Explicit pool/provider target mappings remain customer configuration assumptions; unverified mappings are now inconclusive.
 - Confidence is an uncalibrated leading-candidate score. An inconclusive result can retain a high score when equally strong alternatives or contradictory context exist.
 - The complete supplied file is not guaranteed 90/95% deduplication-only reduction; sparse independent failures remain independently actionable. The generated high-volume 95% requirement is evaluated separately.
-- Multiline reconstruction, API input and live notification delivery are optional extensions, not silently implemented. Stdin is incremental; final reports are emitted at EOF.
+- Optional extensions are implemented and tested: bounded multiline stack/JSON assembly, HTTP download/local POST ingestion, validated Boolean alert conditions and live JSONL incident lifecycles. Batch reports finalize at EOF; live notifications do not require EOF. See [Extensions.md](Extensions.md).
 - No failed-request estimate, absent pool measurement, benchmark number or assignment illustration is presented as an observed supplied-file fact.
 `;
-fs.writeFileSync("docs/Analysis-Report.md", text);
+fs.writeFileSync(outputPath, text);
 console.log(JSON.stringify({ tests, coverage: 100 * covered / (covered + missed), benchmarks: groups, statistics: stats }, null, 2));

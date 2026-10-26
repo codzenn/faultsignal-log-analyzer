@@ -2,6 +2,7 @@ package io.faultsignal.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import io.faultsignal.detection.AlertCondition;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.ZoneId;
@@ -57,6 +58,8 @@ public final class Configuration {
         public int maxLineLength = 65536;
         public int maxDiagnostics = 10;
         public int strictErrorLimit = -1;
+        public boolean multiline;
+        public int maxContinuationLines = 64;
     }
 
     public static final class Service {
@@ -86,9 +89,12 @@ public final class Configuration {
     public static final class AlertRule {
         public String name;
         public String pattern;
+        public String condition;
         public int minAffectedServices = 1;
         public String severity = "CRITICAL";
         public List<String> actions = new ArrayList<>();
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        public java.util.function.Predicate<AlertCondition.Context> compiledCondition;
     }
 
     public static Configuration load(Path path) throws IOException {
@@ -123,7 +129,8 @@ public final class Configuration {
                 && retention.maxRootCandidates > 0 && retention.maxRootCandidates <= 128
                 && retention.maxFingerprintsPerIncident > 0,
                 "Retention limits must be positive (sample limit may be zero, maximum 100)");
-        require(parsing.maxLineLength >= 128 && parsing.maxDiagnostics >= 0 && parsing.strictErrorLimit >= -1,
+        require(parsing.maxLineLength >= 128 && parsing.maxDiagnostics >= 0 && parsing.strictErrorLimit >= -1
+                && parsing.maxContinuationLines > 0 && parsing.maxContinuationLines <= 1024,
                 "Invalid parsing limits");
         require(parsing.defaultTimezone != null, "defaultTimezone cannot be null");
         ZoneId.of(parsing.defaultTimezone);
@@ -170,13 +177,17 @@ public final class Configuration {
             Pattern.compile(ignore);
         }
         Set<String> alertNames = new HashSet<>();
+        Set<String> detectable = new HashSet<>(rules);
+        detectable.addAll(List.of("repeated_error", "error_rate_spike", "performance_degradation"));
         for (AlertRule rule : alertRules) {
             require(rule != null && rule.name != null && !rule.name.isBlank() && rule.severity != null
-                    && alertNames.add(rule.name) && rules.contains(rule.pattern)
+                    && alertNames.add(rule.name)
+                    && (rule.pattern == null ? rule.condition != null : rules.contains(rule.pattern))
                     && rule.minAffectedServices > 0 && rule.actions != null
                     && rule.actions.stream().allMatch(java.util.Objects::nonNull)
                     && Set.of("CRITICAL", "HIGH", "MEDIUM", "LOW").contains(rule.severity),
                     "Invalid alert rule");
+            rule.compiledCondition = rule.condition == null ? context -> true : AlertCondition.compile(rule.condition, detectable);
         }
         return this;
     }

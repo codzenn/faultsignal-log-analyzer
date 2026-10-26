@@ -9,7 +9,7 @@ JAVA_OPTS ?= -Xms4m -Xmx32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:Reserve
 FILE ?= samples/large_test_logs.txt
 CONFIG ?= config/application.yaml
 
-.PHONY: setup build test coverage lint check run demo benchmark docker-build docker-run
+.PHONY: setup build test coverage lint check run demo benchmark docker-build docker-run docker-run-file
 setup:
 	sh scripts/setup-java.sh
 	JAVA_HOME="$$(sh scripts/java-home.sh)" $(MVN) dependency:go-offline
@@ -33,3 +33,5 @@ docker-build:
 	$(DOCKER) build -t faultsignal:latest .
 docker-run:
 	$(DOCKER) run --rm -i faultsignal:latest analyze < "$(FILE)"
+docker-run-file:
+	DOCKER="$(DOCKER)" sh scripts/docker-file.sh "$(FILE)" "$(CONFIG)"

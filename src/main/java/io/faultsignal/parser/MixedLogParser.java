@@ -19,9 +19,10 @@ import java.util.regex.Pattern;
 
 public final class MixedLogParser implements LogParser {
     private static final Pattern TEXT = Pattern.compile(
-            "^(\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})?)\\s+(\\w+)\\s+\\[([^]]+)]\\s*(.*)$");
-    private static final Pattern APPLICATION = Pattern.compile("^\\[([^]]+)]\\s+([\\w.-]+)\\.(\\w+):\\s*(.*)$");
-    private static final Pattern REQUEST = Pattern.compile("^RequestID:([^\\s]+)\\s*(.*)$");
+            "^(\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})?)\\s+(\\w+)\\s+\\[([^]]+)]\\s*(.*)$",
+            Pattern.DOTALL);
+    private static final Pattern APPLICATION = Pattern.compile("^\\[([^]]+)]\\s+([\\w.-]+)\\.(\\w+):\\s*(.*)$", Pattern.DOTALL);
+    private static final Pattern REQUEST = Pattern.compile("^RequestID:([^\\s]+)\\s*(.*)$", Pattern.DOTALL);
     private static final Pattern DURATION = Pattern.compile(
             "(?i)\\b(?:processed in|completed in|executed in|took|degraded to|timeout after|timeout to [\\w.-]+ after|time[:=])\\s+(\\d+(?:\\.\\d+)?)\\s*(ms|milliseconds|s|seconds|us|µs)\\b");
     private static final DateTimeFormatter LOCAL = new DateTimeFormatterBuilder()
@@ -35,10 +36,12 @@ public final class MixedLogParser implements LogParser {
             .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final ZoneId zone;
     private final int maxLine;
+    private final boolean multiline;
 
     public MixedLogParser(Configuration config) {
         zone = ZoneId.of(config.parsing.defaultTimezone);
         maxLine = config.parsing.maxLineLength;
+        multiline = config.parsing.multiline;
     }
 
     @Override
@@ -75,7 +78,13 @@ public final class MixedLogParser implements LogParser {
                 Double duration = duration(message);
                 int payload = message.indexOf('{');
                 if (payload >= 0) {
-                    JsonNode details = mapper.readTree(message.substring(payload));
+                    int end = message.lastIndexOf('}');
+                    String suffix = end < payload ? "" : message.substring(end + 1);
+                    if (!suffix.isBlank() && !(multiline && suffix.startsWith("\n"))) {
+                        throw new IllegalArgumentException("Trailing application payload content");
+                    }
+                    JsonNode details = mapper.readTree(message.substring(payload,
+                            !multiline || end < payload ? message.length() : end + 1));
                     service = field(details, false, "service", "service_name", "app");
                     requestId = field(details, false, "request_id", "requestId", "trace_id");
                     attributes = numeric(details);

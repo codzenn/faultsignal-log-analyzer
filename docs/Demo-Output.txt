@@ -1,10 +1,11 @@
 FAULTSIGNAL | From noisy logs to evidence-backed incidents.
 Analysis period: 2024-01-10T10:00:00Z to 2024-01-10T10:01:19Z
 Records: 9 | parsed 9 | ignored 0 | routine 3
+Logical records: 9 | continuation lines: 0
 Parse issues: malformed 0 | unsupported 0 | empty 0 | oversized 0 | late 0
 Errors: 6 | warnings 1 | incidents 1 | eligible signals 6
 Alert reduction: 83.33% | deduplication only: 83.33% | below minimum: 0
-Processing: 71.67 ms | 126 records/s | sampled JVM heap 5.00 MB (not process RSS)
+Processing: 71.23 ms | 126 records/s | sampled JVM heap 5.37 MB (not process RSS)
 Formats: {json=1, text=8}
 
 SERVICE                         RECORDS     ERRORS   WARNINGS    SIGNALS

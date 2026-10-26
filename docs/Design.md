@@ -15,7 +15,9 @@ The assignment's cascade example requires more than message deduplication. The d
 5. `detection.RuleDetector`: compiled configured regexes produce pattern evidence, grouping keys, targets, and remediation.
 6. `detection.RollingDetector`: bounded service statistics produce error-spike and latency evidence.
 7. `correlation.Correlator`: fingerprint matching and causal checks aggregate incidents; completed groups become immutable `Alert` records.
-8. `output.ReportWriter`: reads severity-partitioned disk spools and emits console or JSON without loading all completed incidents.
+8. `output.AnalysisRunner` / `ReportWriter`: batch severity-partitioned disk spools and console/JSON output, or immediately flushed JSONL lifecycle messages.
+9. `ingestion.RecordAssembler` / `StreamLines`: optional bounded multiline assembly and a 16-line live input queue, with single-owner inactivity expiration.
+10. `cli.HttpApi` / `ingestion.HttpInput`: loopback bounded POST ingestion and streamed HTTP(S) downloads, using only Java's standard library.
 
 `LogParser`, `PatternDetector`, `AlertFormatter`, and the checked-IO alert sink provide small extension points. Constructors supply dependencies. No global mutable analyzer state is shared between runs.
 
@@ -25,7 +27,7 @@ Standard records support space or `T` date/time separators, optional fractional 
 
 Application records such as `[timestamp] production.ERROR: message` cannot identify their service from the environment name. They normalize to `unknown` unless an inline JSON payload identifies the service. This avoids inventing an `order-service` from a controller name.
 
-Local timestamps use the configured IANA timezone (UTC by default). Offset-bearing timestamps retain their actual instant. Ambiguous/nonexistent DST local times and invalid dates are malformed. Unknown levels are malformed; documented aliases normalize to the severity enum. Multiline continuation is **not** implemented: each physical line is classified independently. Unrecognized stack lines are unsupported; standalone JSON payloads missing required event fields are malformed.
+Local timestamps use the configured IANA timezone (UTC by default). Offset-bearing timestamps retain their actual instant. Ambiguous/nonexistent DST local times and invalid dates are malformed. Unknown levels are malformed; documented aliases normalize to the severity enum. Physical-line analysis is the default. Opt-in multiline assembly attaches explicit stack continuations and single-line application JSON payloads, and supports balanced pretty JSON events. The complete record and continuation count are bounded; overflow drains input and marks the logical record oversized. See `Extensions.md` for exact boundaries. Stray stack lines stay unsupported.
 
 Numerical attributes are explicitly whitelisted: duration/latency fields and connection-pool measurements. Nested objects are searched to depth four. Numeric IDs are not measurements. Structured durations take precedence over message durations; duration units convert to milliseconds. Message extraction requires a recognized phrase followed directly by an unsigned numerical measurement and units. `ord_63438ms`, negative values, missing units, and arbitrary `user 123ms` do not qualify.
 
@@ -72,7 +74,7 @@ Numeric and synthetic ID-shaped connection targets are unavailable, not invented
 
 Unrelated memory errors, different targets, incompatible dependencies, and expired windows remain separate. Capacity overflow flushes a group rather than silently growing memory; the report counts these flushes. This can split incidents or suppress partial groups below their minimum, and is a disclosed correctness trade-off.
 
-Alert IDs use 96 bits of SHA-256 over the fingerprint, first occurrence and deterministic group-creation ordinal. Identical input/config/order yields identical IDs; the ordinal prevents IDs colliding when capacity splits otherwise identical groups. IDs are not invariant under insertion/reordering of unrelated input.
+Alert IDs use 96 bits of SHA-256 over the fingerprint, immutable creation-event timestamp and deterministic group-creation ordinal. Identical input/config/order yields identical IDs; the ordinal prevents IDs colliding when capacity splits otherwise identical groups. An earlier observation can change the first-occurrence timeline without changing an already published live ID. IDs are not invariant under insertion/reordering of unrelated input.
 
 ## Root-cause evidence
 
@@ -91,7 +93,7 @@ Confidence is an **uncalibrated heuristic**, not a probability:
 
 Rule-provided targets are **configuration assumptions**. In particular, the default config maps pool exhaustion to `database`; the logs alone may not prove which pool exhausted. Users should specialize that mapping for HTTP or other pools. Root hypotheses describe plausible explanations, not causal proof. Arrival-order correction is allowed only for pending groups within retention windows; a root timestamp later than related symptoms remains contradictory. Qualified root-specific actions are ordered first.
 
-Severity and actions come from matched rules and service criticality. Configured alert rules can escalate by detected pattern and minimum affected-service count. This implementation intentionally supports this small condition language, not the assignment's illustrative arbitrary Boolean DSL.
+Severity and actions come from matched rules and service criticality. Configured alert rules can escalate by detected pattern, minimum affected-service count and compiled Boolean conditions over counts, duration, confidence, qualified cause status and pattern membership. `NOT`/`AND`/`OR`, parentheses and comparisons are supported without scripting or reflection. Expression length, token count and depth are bounded, and unknown fields/patterns fail startup. Escalation persists for the incident lifecycle.
 
 ## Noise metrics
 
@@ -111,7 +113,11 @@ The maximum observed event timestamp is a watermark. Events older than `watermar
 
 Rolling storage is bounded by `maxServices x maxBucketsPerService`, with `maxLatencySamplesPerBucket` doubles per bucket plus counters. Service overflow evicts the oldest inserted service state and records the eviction. Summary service cardinality uses `<other>` once its cap is reached. Active groups, distinct affected services, pattern/evidence/action sets, aliases, root candidates, symptom evidence and samples have explicit caps. Actions are bounded by capped pattern count with up to eight actions per accepted batch. Samples diversify reporting services while retaining root observations where capacity permits.
 
-Completed alerts are written to four temporary JSONL files, one per severity. This permits deterministic severity ordering and a complete report with bounded heap, at the cost of **disk use proportional to emitted incidents**. Files are deleted on normal completion and handled exceptions; abrupt process termination can leave temporary files. Unbounded stdin therefore does not imply finite disk use. Reports are finalized at EOF; there is no live dashboard or immediate notification delivery.
+Batch completed alerts are written to four temporary JSONL files, one per severity. This permits deterministic severity ordering and a complete report with bounded heap, at the cost of **disk use proportional to emitted incidents**. Files are deleted on normal completion and handled exceptions; abrupt process termination can leave temporary files. Batch unbounded stdin therefore does not imply finite disk use.
+
+Live mode has no completed-alert spools. A virtual producer reads bounded lines into a 16-element queue; the analyzer remains the sole owner of rolling/correlation state. One-second input polling permits monotonic-clock inactivity closure without concurrent state mutation. Minimum-qualified groups emit OPEN; severity/cause/service-count changes emit UPDATED; union retires previously opened groups with MERGED; expiration/EOF emits CLOSED. EOF emits a summary, but notifications do not require EOF. Final incident accounting excludes provisional lifecycle messages. Closure is an analysis boundary, not proof of recovery.
+
+HTTP downloads stream through the same reader and parser. The local HTTP API binds loopback, limits workers/queue/request bytes, and spools each batch upload and response to temporary files; each request gets isolated analyzer state. It does not expose remote config mutation or require API keys. Authentication/upload deadlines belong at a reverse proxy before any production network exposure. The normal process benchmark covers the CLI, not simultaneous API workloads.
 
 MXBean sampled heap is sampled every 1,024 records and at completion, so it is not a continuous maximum. The sum of heap pool peaks is a conservative pool-level diagnostic whose peaks may occur at different times. OS `/usr/bin/time` peak RSS is separately measured and includes heap, metaspace, native memory, code cache and shared pages. Processing duration includes reading, parsing, detection, and alert-spool serialization, but not startup/config loading or final report rendering. External wall time covers the full CLI.
 

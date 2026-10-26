@@ -5,32 +5,12 @@ Darwin arm64
 JVM options: -Xms4m -Xmx32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=16m -Xss256k
 Dataset: samples/large_test_logs.txt (   99998 lines)
 Cold JVM run 1 (process RSS from OS time; report metrics measure analyzer only)
-        1.99 real         1.98 user         0.21 sys
-            97501184  maximum resident set size
+        2.08 real         2.06 user         0.22 sys
+            97861632  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                7314  page reclaims
-                   0  page faults
-                   0  swaps
-                   0  block input operations
-                   0  block output operations
-                   3  messages sent
-                   0  messages received
-                   0  signals received
-                   2  voluntary context switches
-                9493  involuntary context switches
-         46145603657  instructions retired
-          9307227156  cycles elapsed
-            76333848  peak memory footprint
-{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11739808,"incident_capacity_flushes":0,"incident_groups_merged":42,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1661.153542,"records_per_second":60197.92720641834,"rolling_state_evictions":0,"sampled_heap_used_bytes":11462888}}
-Cold JVM run 2 (process RSS from OS time; report metrics measure analyzer only)
-        1.98 real         1.97 user         0.21 sys
-            97665024  maximum resident set size
-                   0  average shared memory size
-                   0  average unshared data size
-                   0  average unshared stack size
-                7319  page reclaims
+                7344  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -39,18 +19,38 @@ Cold JVM run 2 (process RSS from OS time; report metrics measure analyzer only)
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                9637  involuntary context switches
-         46206341004  instructions retired
-          9305058260  cycles elapsed
-            76514096  peak memory footprint
-{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11727000,"incident_capacity_flushes":0,"incident_groups_merged":42,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1663.4527079999998,"records_per_second":60114.72374241974,"rolling_state_evictions":0,"sampled_heap_used_bytes":11532088}}
-Cold JVM run 3 (process RSS from OS time; report metrics measure analyzer only)
-        1.98 real         1.97 user         0.21 sys
-            97550336  maximum resident set size
+               11287  involuntary context switches
+         46325997095  instructions retired
+          9643852858  cycles elapsed
+            76694320  peak memory footprint
+{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11907112,"incident_capacity_flushes":0,"incident_groups_merged":42,"logical_records":99998,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1740.6597909999998,"records_per_second":57448.33109665369,"rolling_state_evictions":0,"sampled_heap_used_bytes":11612704}}
+Cold JVM run 2 (process RSS from OS time; report metrics measure analyzer only)
+        2.07 real         2.05 user         0.22 sys
+            98549760  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                7318  page reclaims
+                7379  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   1  signals received
+                   0  voluntary context switches
+               11705  involuntary context switches
+         46162821638  instructions retired
+          9625056179  cycles elapsed
+            77398856  peak memory footprint
+{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11874984,"incident_capacity_flushes":0,"incident_groups_merged":42,"logical_records":99998,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1735.61875,"records_per_second":57615.187667222424,"rolling_state_evictions":0,"sampled_heap_used_bytes":11548192}}
+Cold JVM run 3 (process RSS from OS time; report metrics measure analyzer only)
+        2.07 real         2.05 user         0.22 sys
+            97828864  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                7352  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -58,20 +58,20 @@ Cold JVM run 3 (process RSS from OS time; report metrics measure analyzer only)
                    3  messages sent
                    0  messages received
                    0  signals received
-                   2  voluntary context switches
-                9766  involuntary context switches
-         46128386649  instructions retired
-          9305047056  cycles elapsed
-            76399432  peak memory footprint
-{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11713504,"incident_capacity_flushes":0,"incident_groups_merged":42,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1660.938916,"records_per_second":60205.705963481676,"rolling_state_evictions":0,"sampled_heap_used_bytes":11393784}}
-Dataset: /var/folders/58/vb53dmx51m92kv564tpy4ttr0000gn/T/tmp.uWtpQiehuD/generated.log (  100000 lines)
+                   1  voluntary context switches
+               11330  involuntary context switches
+         46325846990  instructions retired
+          9619308551  cycles elapsed
+            76661552  peak memory footprint
+{"analysis_period":{"start":"2025-10-07T14:08:01Z","end":"2025-10-07T20:34:04.324Z"},"statistics":{"total_records":99998,"parsed":99998,"ignored":13406,"healthy":81989,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":3251,"warnings_found":3186,"late_records":0,"eligible_signal_events":4603,"alerts_generated":434,"signals_in_emitted_alerts":1635,"signals_below_minimum":2968,"noise_reduction_percent":90.57136650010862,"deduplication_only_reduction_percent":73.45565749235475,"formats":{"application":27337,"json":30241,"text":42420},"levels":{"DEBUG":2793,"ERROR":3251,"INFO":90768,"WARN":3186},"service_records":{"analytics-service":6954,"api-gateway":6982,"auth-service":6958,"database":46,"debug-console":662,"dev-server":686,"inventory-service":6971,"localhost":748,"notification-service":6962,"order-service":6933,"payment-provider":1,"payment-service":6966,"recommendation-service":6969,"search-service":7004,"test-runner":697,"unknown":27337,"user-service":7122},"service_errors":{"analytics-service":317,"api-gateway":360,"auth-service":307,"database":1,"inventory-service":323,"notification-service":287,"order-service":326,"payment-provider":1,"payment-service":317,"recommendation-service":311,"search-service":340,"unknown":20,"user-service":341},"service_warnings":{"analytics-service":300,"api-gateway":315,"auth-service":333,"database":24,"inventory-service":304,"notification-service":318,"order-service":311,"payment-service":313,"recommendation-service":314,"search-service":357,"user-service":297},"service_signals":{"analytics-service":430,"api-gateway":475,"auth-service":448,"database":1,"inventory-service":453,"notification-service":414,"order-service":442,"payment-provider":1,"payment-service":429,"recommendation-service":434,"search-service":486,"unknown":132,"user-service":458}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":11832848,"incident_capacity_flushes":0,"incident_groups_merged":42,"logical_records":99998,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1735.768458,"records_per_second":57610.218424651204,"rolling_state_evictions":0,"sampled_heap_used_bytes":11163896}}
+Dataset: /var/folders/58/vb53dmx51m92kv564tpy4ttr0000gn/T/tmp.x9j0JBI1xv/generated.log (  100000 lines)
 Cold JVM run 1 (process RSS from OS time; report metrics measure analyzer only)
-        1.48 real         1.44 user         0.21 sys
-            91308032  maximum resident set size
+        1.51 real         1.47 user         0.21 sys
+            92700672  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                6942  page reclaims
+                7022  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -80,18 +80,18 @@ Cold JVM run 1 (process RSS from OS time; report metrics measure analyzer only)
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                9011  involuntary context switches
-         36426201234  instructions retired
-          6952679188  cycles elapsed
-            70157104  peak memory footprint
-{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7374312,"incident_capacity_flushes":0,"incident_groups_merged":0,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1153.0360420000002,"records_per_second":86727.5578190469,"rolling_state_evictions":0,"sampled_heap_used_bytes":7061160}}
+                9780  involuntary context switches
+         36540425966  instructions retired
+          7057555451  cycles elapsed
+            71516952  peak memory footprint
+{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7514736,"incident_capacity_flushes":0,"incident_groups_merged":0,"logical_records":100000,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1169.56575,"records_per_second":85501.81979935715,"rolling_state_evictions":0,"sampled_heap_used_bytes":7197904}}
 Cold JVM run 2 (process RSS from OS time; report metrics measure analyzer only)
-        1.48 real         1.44 user         0.21 sys
-            92323840  maximum resident set size
+        1.52 real         1.48 user         0.21 sys
+            92536832  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                6996  page reclaims
+                7013  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -100,18 +100,18 @@ Cold JVM run 2 (process RSS from OS time; report metrics measure analyzer only)
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                8993  involuntary context switches
-         36418879854  instructions retired
-          6970880731  cycles elapsed
-            71172912  peak memory footprint
-{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7372984,"incident_capacity_flushes":0,"incident_groups_merged":0,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1155.754375,"records_per_second":86523.57469985784,"rolling_state_evictions":0,"sampled_heap_used_bytes":7035160}}
+                9336  involuntary context switches
+         36533942946  instructions retired
+          7064581001  cycles elapsed
+            71336704  peak memory footprint
+{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7674872,"incident_capacity_flushes":0,"incident_groups_merged":0,"logical_records":100000,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1196.056541,"records_per_second":83608.08755444949,"rolling_state_evictions":0,"sampled_heap_used_bytes":7198544}}
 Cold JVM run 3 (process RSS from OS time; report metrics measure analyzer only)
-        1.48 real         1.43 user         0.20 sys
-            91521024  maximum resident set size
+        1.53 real         1.49 user         0.21 sys
+            92897280  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                6953  page reclaims
+                7026  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -120,8 +120,8 @@ Cold JVM run 3 (process RSS from OS time; report metrics measure analyzer only)
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                8701  involuntary context switches
-         36376056887  instructions retired
-          6925653936  cycles elapsed
-            70353688  peak memory footprint
-{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7371600,"incident_capacity_flushes":0,"incident_groups_merged":0,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1148.495166,"records_per_second":87070.45790038614,"rolling_state_evictions":0,"sampled_heap_used_bytes":7030880}}
+                9594  involuntary context switches
+         36515185075  instructions retired
+          7093255961  cycles elapsed
+            71729968  peak memory footprint
+{"analysis_period":{"start":"2024-01-10T00:00:00Z","end":"2024-01-10T00:01:39Z"},"statistics":{"total_records":100000,"parsed":100000,"ignored":5000,"healthy":80000,"malformed":0,"unsupported":0,"empty":0,"oversized":0,"errors_found":10000,"warnings_found":5000,"late_records":0,"eligible_signal_events":15000,"alerts_generated":2,"signals_in_emitted_alerts":15000,"signals_below_minimum":0,"noise_reduction_percent":99.98666666666666,"deduplication_only_reduction_percent":99.98666666666666,"formats":{"application":26666,"json":26768,"text":46566},"levels":{"DEBUG":5000,"ERROR":10000,"INFO":80000,"WARN":5000},"service_records":{"api":53334,"api-gateway":9900,"dev-server":5000,"payment-service":100,"report-service":5000,"unknown":26666},"service_errors":{"api-gateway":9900,"payment-service":100},"service_warnings":{"report-service":5000},"service_signals":{"api-gateway":9900,"payment-service":100,"report-service":5000}},"metrics":{"continuation_lines":0,"heap_max_bytes":32440320,"heap_pool_peak_sum_bytes":7625320,"incident_capacity_flushes":0,"incident_groups_merged":0,"logical_records":100000,"memory_method":"MXBean sampled heap and sum of pool peaks; not process RSS","processing_time_ms":1200.980833,"records_per_second":83265.27555831526,"rolling_state_evictions":0,"sampled_heap_used_bytes":7350000}}

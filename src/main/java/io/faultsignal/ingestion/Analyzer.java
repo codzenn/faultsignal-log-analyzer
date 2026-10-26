@@ -27,13 +27,24 @@ public final class Analyzer {
     private final RollingDetector rolling;
     private final Correlator correlator;
     private final List<Pattern> ignores;
+    private final boolean live;
+    private final int idleSeconds;
 
     public Analyzer(Configuration config, Correlator.Sink sink) {
+        this(config, sink, null, config.windows.groupingSeconds);
+    }
+
+    public Analyzer(Configuration config, Correlator.Sink sink, Correlator.LifecycleSink lifecycle, int idleSeconds) {
+        if (idleSeconds < 1 || idleSeconds > 86400) {
+            throw new IllegalArgumentException("Idle flush must be 1-86400 seconds");
+        }
         this.config = config.validate();
         parser = new MixedLogParser(config);
         rules = new RuleDetector(config);
         rolling = new RollingDetector(config);
-        correlator = new Correlator(config, sink);
+        correlator = new Correlator(config, sink, lifecycle);
+        live = lifecycle != null;
+        this.idleSeconds = idleSeconds;
         ignores = config.ignorePatterns.stream().map(Pattern::compile).toList();
     }
 
@@ -61,14 +72,30 @@ public final class Analyzer {
         Map<String, Long> serviceWarnings = new LinkedHashMap<>();
         Map<String, Long> serviceSignals = new LinkedHashMap<>();
         long sampledHeap = 0;
-        try (BoundedLineReader reader = new BoundedLineReader(source, config.parsing.maxLineLength)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                total++;
+        long continuationLines = 0;
+        long logicalRecords = 0;
+        RecordAssembler assembler = new RecordAssembler(config.parsing);
+        try (StreamLines reader = new StreamLines(source, config.parsing.maxLineLength, live)) {
+            boolean ended = false;
+            while (!ended) {
+                StreamLines.Result input = reader.next();
+                ended = input != null && input.eof();
+                RecordAssembler.Record record = input == null || ended ? assembler.finish() : assembler.accept(input.line());
+                if (record == null) {
+                    if (input == null) {
+                        correlator.expireIdle(System.nanoTime(), idleSeconds);
+                    }
+                    continue;
+                }
+                total += record.physicalLines();
+                continuationLines += record.continuations();
+                logicalRecords++;
                 if (total % 1024 == 0) {
                     sampledHeap = Math.max(sampledHeap, ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed());
                 }
-                LogParser.ParseResult result = parser.parse(line);
+                LogParser.ParseResult result = record.oversized()
+                        ? new LogParser.ParseResult(null, LogParser.ParseResult.Status.OVERSIZED,
+                                "Record exceeds length or continuation limit") : parser.parse(record.text());
                 if (result.status() != LogParser.ParseResult.Status.PARSED) {
                     switch (result.status()) {
                         case EMPTY -> empty++;
@@ -135,6 +162,9 @@ public final class Analyzer {
                     serviceSignals.merge(service, 1L, Long::sum);
                     correlator.accept(event, detected);
                 }
+                if (input == null) {
+                    correlator.expireIdle(System.nanoTime(), idleSeconds);
+                }
             }
         }
         correlator.finish();
@@ -147,18 +177,22 @@ public final class Analyzer {
         Double deduplication = correlator.groupedSignals() == 0 ? null
                 : 100 * (1 - (double) correlator.emitted() / correlator.groupedSignals());
         diagnostics.flush();
+        Map<String, Object> metrics = new LinkedHashMap<>(Map.of(
+                "processing_time_ms", seconds * 1000, "records_per_second", total / seconds,
+                "sampled_heap_used_bytes", sampledHeap, "heap_pool_peak_sum_bytes", poolPeak,
+                "heap_max_bytes", Runtime.getRuntime().maxMemory(),
+                "memory_method", "MXBean sampled heap and sum of pool peaks; not process RSS",
+                "rolling_state_evictions", rolling.evictions(),
+                "incident_capacity_flushes", correlator.capacityFlushes(),
+                "incident_groups_merged", correlator.groupsMerged()));
+        metrics.put("logical_records", logicalRecords);
+        metrics.put("continuation_lines", continuationLines);
         return new Report(new Report.AnalysisPeriod(first, last),
                 new Report.Statistics(total, parsed, ignored, healthy, malformed, unsupported, empty, oversized,
                         errors, warnings, late, signals, correlator.emitted(), correlator.groupedSignals(),
                         signals - correlator.groupedSignals(), reduction,
                         deduplication, Map.copyOf(formats), Map.copyOf(levels), Map.copyOf(services),
                         Map.copyOf(serviceErrors), Map.copyOf(serviceWarnings), Map.copyOf(serviceSignals)),
-                Map.of("processing_time_ms", seconds * 1000, "records_per_second", total / seconds,
-                        "sampled_heap_used_bytes", sampledHeap, "heap_pool_peak_sum_bytes", poolPeak,
-                        "heap_max_bytes", Runtime.getRuntime().maxMemory(),
-                        "memory_method", "MXBean sampled heap and sum of pool peaks; not process RSS",
-                        "rolling_state_evictions", rolling.evictions(),
-                        "incident_capacity_flushes", correlator.capacityFlushes(),
-                        "incident_groups_merged", correlator.groupsMerged()));
+                Map.copyOf(metrics));
     }
 }

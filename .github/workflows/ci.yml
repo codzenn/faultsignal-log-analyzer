@@ -9,8 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
           java-version: '21'
@@ -23,15 +23,20 @@ jobs:
           jq -e '(.alerts | length) == 1 and .alerts[0].severity == "CRITICAL"' "$RUNNER_TEMP/cascade.json"
           ./faultsignal analyze --file samples/large_test_logs.txt --format json --output "$RUNNER_TEMP/provided.json"
           jq -e '.statistics.total_records == 99998 and .statistics.parsed == 99998 and ((.alerts | length) == .statistics.alerts_generated)' "$RUNNER_TEMP/provided.json"
-      - uses: actions/upload-artifact@v4
+          ./faultsignal analyze --file examples/multiline.log --config config/extensions.yaml --live > "$RUNNER_TEMP/live.jsonl"
+          jq -s -e '.[-1].type == "summary" and .[-1].statistics.parsed == 5 and .[-1].statistics.alerts_generated == 2' "$RUNNER_TEMP/live.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-and-application
           path: |
             target/site/jacoco
             target/faultsignal.jar
             ${{ runner.temp }}/provided.json
+            ${{ runner.temp }}/live.jsonl
       - name: Build non-root runtime and verify stdin
         run: |
           docker build -t faultsignal:ci .
           docker run --rm -i faultsignal:ci analyze --format json < examples/cascade-failure.log > "$RUNNER_TEMP/docker.json"
           jq -e '(.alerts | length) == 1 and .alerts[0].severity == "CRITICAL"' "$RUNNER_TEMP/docker.json"
+          docker run --rm -i faultsignal:ci analyze --live < examples/cascade-failure.log > "$RUNNER_TEMP/docker-live.jsonl"
+          jq -s -e '.[-1].statistics.alerts_generated == 1' "$RUNNER_TEMP/docker-live.jsonl"

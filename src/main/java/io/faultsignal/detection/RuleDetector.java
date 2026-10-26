@@ -65,6 +65,10 @@ public final class RuleDetector implements PatternDetector {
     }
 
     public static String normalize(String message) {
+        int continuation = message.indexOf('\n');
+        if (continuation >= 0) {
+            message = message.substring(0, continuation);
+        }
         return WHITESPACE.matcher(NUMBERS.matcher(IDENTIFIERS.matcher(message.toLowerCase(java.util.Locale.ROOT))
                 .replaceAll("<id>")).replaceAll("<n>")).replaceAll(" ").strip();
     }

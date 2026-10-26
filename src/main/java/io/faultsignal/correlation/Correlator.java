@@ -2,6 +2,7 @@ package io.faultsignal.correlation;
 
 import io.faultsignal.config.Configuration;
 import io.faultsignal.detection.PatternDetector.Signal;
+import io.faultsignal.detection.AlertCondition;
 import io.faultsignal.model.Alert;
 import io.faultsignal.model.Event;
 import java.io.IOException;
@@ -25,11 +26,17 @@ public final class Correlator {
         void emit(Alert alert) throws IOException;
     }
 
+    @FunctionalInterface
+    public interface LifecycleSink {
+        void emit(String status, Alert alert, String mergedInto) throws IOException;
+    }
+
     private static final Pattern SECRET = Pattern.compile(
             "(?i)(password|token|authorization|secret|api_key)([\"']?\\s*[:=]\\s*[\"']?)[^\\s,\"'}]+");
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w.-]+\\.[a-zA-Z]{2,}");
     private final Configuration config;
     private final Sink sink;
+    private final LifecycleSink lifecycle;
     private final List<Group> active = new ArrayList<>();
     private long emitted;
     private long groupedSignals;
@@ -42,6 +49,7 @@ public final class Correlator {
     private static final class Group {
         private final String fingerprint;
         private final long sequence;
+        private final Instant identityTime;
         private final Set<String> services = new LinkedHashSet<>();
         private final Set<String> patterns = new LinkedHashSet<>();
         private final Set<String> actions = new LinkedHashSet<>();
@@ -57,11 +65,15 @@ public final class Correlator {
         private long errors;
         private boolean capped;
         private boolean ambiguousContext;
+        private long lastReceived;
+        private boolean notified;
+        private String notificationKey;
 
         private Group(Signal signal, Event event, long sequence, Configuration config) {
             fingerprint = signal.fingerprint();
             fingerprints.add(fingerprint);
             this.sequence = sequence;
+            identityTime = event.timestamp();
             causes = new RootCauseEngine(config);
             first = event.timestamp();
             last = first;
@@ -71,8 +83,24 @@ public final class Correlator {
     }
 
     public Correlator(Configuration config, Sink sink) {
+        this(config, sink, null);
+    }
+
+    public Correlator(Configuration config, Sink sink, LifecycleSink lifecycle) {
         this.config = config;
         this.sink = sink;
+        this.lifecycle = lifecycle;
+    }
+
+    public void expireIdle(long now, int seconds) throws IOException {
+        var iterator = active.iterator();
+        while (iterator.hasNext()) {
+            Group group = iterator.next();
+            if (now - group.lastReceived >= seconds * 1_000_000_000L) {
+                flush(group);
+                iterator.remove();
+            }
+        }
     }
 
     public void advance(Instant watermark) throws IOException {
@@ -118,6 +146,9 @@ public final class Correlator {
                 if (group != selected && unionSize(selected.services, group.services)
                         + (selected.services.contains(event.service()) || group.services.contains(event.service()) ? 0 : 1)
                         <= config.retention.maxServices) {
+                    if (lifecycle != null && group.notified) {
+                        lifecycle.emit("MERGED", alert(group), identifier(selected));
+                    }
                     merge(selected, group);
                     active.remove(group);
                     groupsMerged++;
@@ -139,6 +170,7 @@ public final class Correlator {
                             "timestamp", event.timestamp().toString()));
         }
         selected.minimum = Math.min(selected.minimum, primary.minimum());
+        selected.lastReceived = System.nanoTime();
         selected.count++;
         if (event.level().error()) {
             selected.errors++;
@@ -170,6 +202,16 @@ public final class Correlator {
         addSample(selected, new Sample(event.service(), event.timestamp(),
                 event.timestamp() + " " + event.level() + " [" + event.service() + "] " + redact(event.message()),
                 signals.stream().anyMatch(Signal::rootCause)));
+        if (lifecycle != null && selected.count >= selected.minimum) {
+            Alert alert = alert(selected);
+            String key = alert.severity() + "|" + alert.rootCauseAnalysis().probableCause()
+                    + "|" + selected.services.size();
+            if (!selected.notified || !key.equals(selected.notificationKey)) {
+                lifecycle.emit(selected.notified ? "UPDATED" : "OPEN", alert, null);
+                selected.notified = true;
+                selected.notificationKey = key;
+            }
+        }
     }
 
     public void finish() throws IOException {
@@ -183,6 +225,16 @@ public final class Correlator {
         if (group.count < group.minimum) {
             return;
         }
+        Alert alert = alert(group);
+        sink.emit(alert);
+        if (lifecycle != null) {
+            lifecycle.emit("CLOSED", alert, null);
+        }
+        emitted++;
+        groupedSignals += group.count;
+    }
+
+    private Alert alert(Group group) {
         Alert.RootCauseAnalysis analysis = group.causes.evaluate(group.first);
         if (group.ambiguousContext) {
             List<String> reasons = new ArrayList<>(analysis.evidence());
@@ -191,7 +243,15 @@ public final class Correlator {
                     analysis.scoreMeaning(), List.copyOf(reasons), analysis.candidates());
         }
         for (Configuration.AlertRule rule : config.alertRules) {
-            if (group.patterns.contains(rule.pattern) && group.services.size() >= rule.minAffectedServices) {
+            AlertCondition.Context context = new AlertCondition.Context(Map.of(
+                    "signal_events", (double) group.count, "error_count", (double) group.errors,
+                    "affected_services", (double) group.services.size(), "pattern_count", (double) group.patterns.size(),
+                    "confidence", analysis.confidence(), "duration_seconds",
+                    Duration.between(group.first, group.last).toMillis() / 1000.0),
+                    Set.copyOf(group.patterns), !analysis.probableCause().startsWith("Unknown"));
+            if ((rule.pattern == null || group.patterns.contains(rule.pattern))
+                    && group.services.size() >= rule.minAffectedServices
+                    && rule.compiledCondition.test(context)) {
                 if (rank(rule.severity) < rank(group.severity)) {
                     group.severity = rule.severity;
                 }
@@ -211,7 +271,7 @@ public final class Correlator {
             group.actions.addAll(ordered);
         }
         double reduction = 100.0 * (1 - 1.0 / group.count);
-        sink.emit(new Alert(id(group.fingerprint + "|" + group.first + "|" + group.sequence), group.severity,
+        return new Alert(identifier(group), group.severity,
                 group.patterns.iterator().next().replace('_', ' ') + ": " + String.join(", ", group.services),
                 group.count + " signal events grouped; " + group.patterns.size() + " distinct detector patterns.",
                 new Alert.Timeline(group.first, group.last, Duration.between(group.first, group.last).toMillis() / 1000.0),
@@ -220,9 +280,11 @@ public final class Correlator {
                 analysis, List.copyOf(group.actions),
                 group.samples.stream().sorted(java.util.Comparator.comparing(Sample::timestamp)).map(Sample::line).toList(),
                 Map.of("eligible_signal_events", group.count, "logs_grouped", group.count - 1,
-                        "noise_reduction_percent", reduction), List.copyOf(group.evidence.values())));
-        emitted++;
-        groupedSignals += group.count;
+                        "noise_reduction_percent", reduction), List.copyOf(group.evidence.values()));
+    }
+
+    private static String identifier(Group group) {
+        return id(group.fingerprint + "|" + group.identityTime + "|" + group.sequence);
     }
 
     private void merge(Group left, Group right) {

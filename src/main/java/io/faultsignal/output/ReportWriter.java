@@ -107,7 +107,7 @@ public final class ReportWriter implements AlertFormatter {
             writer.write("  Action: " + action + "\n");
         }
         for (String sample : alert.sampleLogs()) {
-            writer.write("  Sample: " + sample + "\n");
+            writer.write("  Sample: " + sample.replace("\n", "\n          ") + "\n");
         }
         writer.write("\n");
     }
@@ -116,6 +116,8 @@ public final class ReportWriter implements AlertFormatter {
         Report.Statistics stats = report.statistics();
         writer.write(String.format(Locale.ROOT, "Records: %,d | parsed %,d | ignored %,d | routine %,d%n",
                 stats.totalRecords(), stats.parsed(), stats.ignored(), stats.healthy()));
+        writer.write(String.format(Locale.ROOT, "Logical records: %.0f | continuation lines: %.0f%n",
+                number(report.metrics(), "logical_records"), number(report.metrics(), "continuation_lines")));
         writer.write(String.format(Locale.ROOT,
                 "Parse issues: malformed %,d | unsupported %,d | empty %,d | oversized %,d | late %,d%n",
                 stats.malformed(), stats.unsupported(), stats.empty(), stats.oversized(), stats.lateRecords()));
