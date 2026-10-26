@@ -115,4 +115,6 @@ make docker-run-file FILE=samples/large_test_logs.txt CONFIG=config/application.
 
 `scripts/docker-file.sh` stages read-only input/config into a temporary directory outside protected Documents folders and removes it when Docker exits. This supports custom configuration and file-based analysis without changing OS privacy permissions. `make docker-run` remains the zero-copy stdin workflow. Direct Documents mounts still require the user's macOS permission grant.
 
+`make docker-build` uses `scripts/docker-build.sh` to package a metadata-free context, excluding Git history, build outputs, samples, reports and local secrets. This avoids macOS provenance attributes that Linux containers cannot restore. It does not modify source-file attributes or saved Docker credentials.
+
 All extension tests use deterministic fixtures and loopback servers. Live tests assert delivery before EOF and idle closure using latches/queues, not arbitrary sleeps.

@@ -30,7 +30,7 @@ demo: build
 benchmark: build
 	JAVA="$(JAVA)" JAVA_OPTS="$(JAVA_OPTS)" sh scripts/benchmark.sh
 docker-build:
-	$(DOCKER) build -t faultsignal:latest .
+	DOCKER="$(DOCKER)" sh scripts/docker-build.sh
 docker-run:
 	$(DOCKER) run --rm -i faultsignal:latest analyze < "$(FILE)"
 docker-run-file:

@@ -35,7 +35,7 @@ jobs:
             ${{ runner.temp }}/live.jsonl
       - name: Build non-root runtime and verify stdin
         run: |
-          docker build -t faultsignal:ci .
+          IMAGE=faultsignal:ci sh scripts/docker-build.sh
           docker run --rm -i faultsignal:ci analyze --format json < examples/cascade-failure.log > "$RUNNER_TEMP/docker.json"
           jq -e '(.alerts | length) == 1 and .alerts[0].severity == "CRITICAL"' "$RUNNER_TEMP/docker.json"
           docker run --rm -i faultsignal:ci analyze --live < examples/cascade-failure.log > "$RUNNER_TEMP/docker-live.jsonl"

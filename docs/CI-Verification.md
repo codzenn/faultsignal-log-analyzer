@@ -12,6 +12,7 @@ Verified 2026-10-26 with persistent Corretto Java 21.0.13:
 - Live tests verify before-EOF OPEN, inactivity CLOSED, compatible MERGED groups, stable IDs, updates, bounded queues and IO failures. Multiline and Boolean rules have explicit boundary/validation tests.
 - Final Docker image built successfully and runs as a non-root user. Stdin produced one CRITICAL cascade incident; staged full-file/config analysis exited successfully. Direct Documents-folder mounts require OS permission; stdin and staged-file workflows avoid this restriction.
 - A fresh Git checkout with no `target` artifacts passed `make check` and the packaged launcher cascade test.
+- The extension checkout also passed all 130 tests and its multiline/live fixture. `make docker-build` succeeded with the metadata-free context; `make docker-run-file` parsed 99,998 records and generated 434 incidents with a staged custom config. Container live stdin closed one final cascade incident.
 
 ## Remote Verification
 
@@ -21,6 +22,8 @@ The [first GitHub Actions run](https://github.com/codzenn/faultsignal-log-analyz
 
 Initial CI artifacts confirmed 95.89% line coverage. Remote supplied-data statistics and all 434 alerts exactly matched the initial committed local report; performance metrics vary by runner and are not compared as deterministic values.
 
-Extension publication verification is pending. The upgraded workflow uses maintained Node-compatible actions and adds multiline/live fixture and Docker-live assertions alongside the existing build/test/coverage/actual-data checks.
+The [extension CI run](https://github.com/codzenn/faultsignal-log-analyzer/actions/runs/40293474421) for commit `32f3c0f` **completed successfully on 2026-10-26**, including Docker and live stdin. The upgraded workflow uses maintained actions and adds multiline/live fixture assertions alongside build/test/coverage/actual-data checks.
+
+Downloaded extension artifacts confirm **96.20% line coverage**, exact equality of supplied-data statistics and all 434 alerts with the saved local report, and five parsed logical events/two incidents in the multiline/live fixture. The portable build helper is also used by CI.
 
 Timing and RSS remain independently measured local benchmarks, not flaky remote CI assertions.

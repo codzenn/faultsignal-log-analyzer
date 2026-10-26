@@ -192,6 +192,8 @@ Full evidence: [Benchmark-Results.txt](docs/Benchmark-Results.txt), [Analysis-Re
 
 Docker uses a Java 21 Maven build stage that executes tests and coverage, then an Alpine JRE runtime with a non-root user and only application/config artifacts.
 
+`make docker-build` packages a context without macOS extended attributes, Git history, local secrets or build outputs. It leaves source-file metadata and saved Docker credentials unchanged.
+
 ```sh
 make docker-build
 make docker-run
